@@ -48,7 +48,7 @@ button { -webkit-tap-highlight-color: transparent; }
   white-space: nowrap;
 }
 
-/* The fridge: a cabinet with a freezer door on top and the main door below */
+/* The fridge: a freezer door on top and the main door below */
 
 .fridge {
   display: grid;
@@ -73,13 +73,6 @@ button { -webkit-tap-highlight-color: transparent; }
   max-width: 76rem;
   margin: 0 auto;
   padding: 0 clamp(1.25rem, 5vw, 4rem);
-}
-
-.grille {
-  height: clamp(28px, 4vw, 40px);
-  margin: 0 clamp(1rem, 4vw, 3rem);
-  border-radius: 8px;
-  background: repeating-linear-gradient(90deg, #2c3a44 0 9px, #1b252d 9px 14px);
 }
 
 /* Freezer door: magnet letters and word tiles */
@@ -242,8 +235,9 @@ button { -webkit-tap-highlight-color: transparent; }
 
 .board {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.5rem), 1fr));
-  gap: 3.5rem clamp(2rem, 4vw, 3.25rem);
+  /* Wide enough that each example thought fits on one line beside its note. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20.5rem), 1fr));
+  gap: 3.5rem clamp(2rem, 3.5vw, 2.75rem);
   align-items: start;
 }
 
@@ -325,7 +319,8 @@ button { -webkit-tap-highlight-color: transparent; }
 .notepad {
   --tilt: -1.4deg;
   --rule: 1.75rem;
-  padding-left: 3.4rem;
+  padding-left: 3.2rem;
+  padding-right: 1.5rem;
   background:
     linear-gradient(90deg, transparent 2.45rem, var(--margin) 2.45rem, var(--margin) calc(2.45rem + 2px), transparent calc(2.45rem + 2px)),
     linear-gradient(transparent calc(var(--rule) - 1px), var(--line) calc(var(--rule) - 1px)) 0 1.05rem / 100% var(--rule),
@@ -337,6 +332,8 @@ button { -webkit-tap-highlight-color: transparent; }
 .thoughts {
   margin: 1rem 0 0;
   padding: 0;
+  font-size: 1rem;
+  line-height: 1.75;
   list-style: none;
 }
 
@@ -346,13 +343,13 @@ button { -webkit-tap-highlight-color: transparent; }
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 0 0.75rem;
+  gap: 0 0.6rem;
   padding: 0.2rem 0;
 }
 
 .thoughts q { font-style: italic; white-space: nowrap; }
 
-.thoughts .tag { margin-left: auto; }
+.thoughts .tag { margin-left: auto; font-size: 0.82rem; }
 
 .tag {
   padding: 0 0.6em;
@@ -502,9 +499,6 @@ button { -webkit-tap-highlight-color: transparent; }
   .board { gap: 2.5rem; }
   .paper { padding: 2rem 1.3rem 1.4rem; }
   .notepad { --tilt: -0.8deg; padding-left: 2.9rem; }
-  .thoughts { font-size: 1rem; line-height: 1.75; }
-  .thoughts li { column-gap: 0.6rem; }
-  .thoughts .tag { font-size: 0.82rem; }
   .chart { --tilt: 0.8deg; }
   .clipping { --tilt: -0.6deg; }
   .chart .paper-head img { width: 56px; height: 96px; margin: -1.4rem 0 -0.6rem 0; }
