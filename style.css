@@ -31,6 +31,9 @@ body {
 
 a { color: inherit; }
 
+a,
+button { -webkit-tap-highlight-color: transparent; }
+
 :focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 3px;
@@ -96,7 +99,8 @@ a { color: inherit; }
   flex-wrap: wrap;
   gap: 0.1em 0.42em;
   margin: 0;
-  font: 700 clamp(3.4rem, 18vw, 8rem)/1.05 var(--display);
+  /* Sized by the screen's width, and by its height when a phone is sideways. */
+  font: 700 clamp(3.4rem, min(18vw, 26vh), 8rem)/1.05 var(--display);
   letter-spacing: 0.01em;
   user-select: none;
   -webkit-user-select: none;
@@ -109,11 +113,18 @@ a { color: inherit; }
   position: relative;
   display: inline-block;
   cursor: grab;
-  touch-action: none;
+  /* Up-and-down swipes scroll the page; script.js handles the rest. */
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
-  transform: translate(var(--x, 0px), var(--y, 0px)) rotate(var(--r, 0deg)) scale(var(--s, 1));
-  transition: transform 0.8s cubic-bezier(0.3, 1.4, 0.45, 1), opacity 0.3s;
+  -webkit-touch-callout: none;
+  transform: translate(var(--x, 0px), var(--y, 0px)) rotate(var(--r, 0deg));
+  transition:
+    transform 0.8s cubic-bezier(0.3, 1.4, 0.45, 1),
+    scale 0.35s cubic-bezier(0.3, 1.6, 0.5, 1),
+    opacity 0.3s,
+    text-shadow 0.25s,
+    box-shadow 0.25s;
 }
 
 .js:not(.ready) .magnet,
@@ -154,11 +165,24 @@ a { color: inherit; }
 
 .tile + .tile { margin-left: 0.15em; }
 
+/* Picked up: it follows the pointer exactly, grows a little and casts a longer shadow. */
 .magnet.dragging,
 .tile.dragging {
-  --s: 1.08;
+  scale: 1.14;
   cursor: grabbing;
-  transition: none;
+  transition: scale 0.15s ease-out, text-shadow 0.15s, box-shadow 0.15s;
+}
+
+.magnet.dragging {
+  text-shadow:
+    0 0.035em 0 var(--d),
+    0 0.22em 0.22em rgb(31 42 68 / 0.3);
+}
+
+.tile.dragging {
+  box-shadow:
+    0 1px 0 rgb(31 42 68 / 0.12),
+    0 14px 18px -6px rgb(31 42 68 / 0.4);
 }
 
 /* Appears only once something is out of place. */
@@ -192,7 +216,6 @@ a { color: inherit; }
   transition: opacity 0.2s, transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1), visibility 0s;
 }
 
-.tidy:hover { transform: scale(1.08) rotate(-12deg); }
 .tidy:focus-visible { outline-offset: 4px; border-radius: 50%; }
 
 /* Main door: projects held on with magnets */
@@ -235,7 +258,6 @@ a { color: inherit; }
   transition: transform 0.35s cubic-bezier(0.3, 1.3, 0.5, 1);
 }
 
-.paper:hover,
 .paper:has(.go:focus-visible) { transform: rotate(0deg) translateY(-4px); }
 
 .paper:has(.go:focus-visible) {
@@ -283,7 +305,7 @@ a { color: inherit; }
   transition: text-decoration-color 0.2s;
 }
 
-.paper:hover .go { text-decoration-color: currentColor; }
+
 .go:focus-visible { outline: none; }
 
 /* The whole paper is the link's tap target. */
@@ -318,15 +340,19 @@ a { color: inherit; }
   list-style: none;
 }
 
+/* One line per thought; on a very narrow screen the note drops below rather than splitting the thought. */
 .thoughts li {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
+  justify-content: space-between;
   gap: 0 0.75rem;
   padding: 0.2rem 0;
 }
 
-.thoughts q { font-style: italic; }
+.thoughts q { font-style: italic; white-space: nowrap; }
+
+.thoughts .tag { margin-left: auto; }
 
 .tag {
   padding: 0 0.6em;
@@ -336,7 +362,7 @@ a { color: inherit; }
 }
 
 .tag-todo { background: #d4f0ec; color: #0e5e55; }
-.tag-idea { background: #fdeec4; color: #7a5400; }
+.tag-book { background: #fdeec4; color: #7a5400; }
 .tag-joke { background: #e7e0fb; color: #4b3a99; }
 
 /* CleanMy: a chore chart on grid paper */
@@ -445,24 +471,51 @@ a { color: inherit; }
 }
 
 .foot a {
+  /* A finger-sized tap area that takes no extra room. */
+  display: inline-block;
+  margin: -0.9rem -0.6rem;
+  padding: 0.9rem 0.6rem;
   color: var(--ink-soft);
   font: 600 1rem/1 var(--display);
   text-underline-offset: 4px;
 }
 
-.foot a:hover { color: var(--ink); }
+/* Hover effects only where there is a real pointer, so a tap never leaves one stuck on. */
+@media (hover: hover) {
+  .paper:hover { transform: rotate(0deg) translateY(-4px); }
+  .paper:hover .go { text-decoration-color: currentColor; }
+  .tidy:hover { transform: scale(1.08) rotate(-12deg); }
+  .foot a:hover { color: var(--ink); }
+}
+
+/* Presses come after hovers so they also show on a click. A tap presses the paper against the door. */
+.paper:active { transform: rotate(0deg) scale(0.98); transition-duration: 0.1s; }
+.tidy:active { transform: scale(0.9); }
 
 @media (max-width: 40rem) {
-  .hero { min-height: 0; padding-top: 2.75rem; padding-bottom: 3rem; }
+  .hero { min-height: 0; padding-top: 1.6rem; padding-bottom: 1.9rem; }
+  .name { row-gap: 0; }
+  .poetry { margin-top: 1.1rem; }
+  .tidy { bottom: 1.6rem; }
   .fresh .inner { padding-top: 2.25rem; padding-bottom: 1.5rem; }
   .dymo { margin-bottom: 2.25rem; }
   .board { gap: 2.5rem; }
   .paper { padding: 2rem 1.3rem 1.4rem; }
   .notepad { --tilt: -0.8deg; padding-left: 2.9rem; }
+  .thoughts { font-size: 1rem; line-height: 1.75; }
+  .thoughts li { column-gap: 0.6rem; }
+  .thoughts .tag { font-size: 0.82rem; }
   .chart { --tilt: 0.8deg; }
   .clipping { --tilt: -0.6deg; }
   .chart .paper-head img { width: 56px; height: 96px; margin: -1.4rem 0 -0.6rem 0; }
   .foot { padding-top: 2.5rem; }
+}
+
+/* A phone held sideways: keep the freezer door within the screen. */
+@media (max-height: 30rem) and (orientation: landscape) {
+  .hero { min-height: 0; padding-top: 1.6rem; padding-bottom: 1.9rem; }
+  .poetry { margin-top: 1.1rem; }
+  .tidy { bottom: 1.6rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

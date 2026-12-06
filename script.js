@@ -1,5 +1,6 @@
 // Magnets on the freezer door: they start in a mess, tidy themselves,
-// and can be dragged around. The sparkle magnet puts them back.
+// and can be dragged around by mouse or finger. The sparkle magnet puts
+// them back.
 (() => {
   const root = document.documentElement;
   const hero = document.querySelector(".hero");
@@ -57,27 +58,52 @@
 
   button.addEventListener("click", tidy);
 
+  // A mouse picks a magnet up at once. A finger picks it up by dragging
+  // sideways or by resting on it briefly; a quick swipe up or down still
+  // scrolls the page, so the letters never trap someone trying to scroll.
+  const HOLD_MS = 180;
   let z = 1;
   for (const el of items) {
+    let held = false;
+    // Once a magnet is held, stop the finger's movement from scrolling the page.
+    el.addEventListener("touchmove", (ev) => { if (held && ev.cancelable) ev.preventDefault(); }, { passive: false });
+
     el.addEventListener("pointerdown", (down) => {
       if (down.button !== 0) return;
-      down.preventDefault();
+      const touch = down.pointerType === "touch";
+      if (!touch) down.preventDefault();
       el.setPointerCapture(down.pointerId);
-      el.classList.add("dragging");
-      el.style.transitionDelay = "0ms";
-      el.style.zIndex = String(++z);
 
       const p = pos.get(el);
       const start = { x: p.x, y: p.y, px: down.clientX, py: down.clientY };
+      let timer = 0;
+
+      const lift = () => {
+        clearTimeout(timer);
+        held = true;
+        el.classList.add("dragging");
+        el.style.transitionDelay = "0ms";
+        el.style.zIndex = String(++z);
+      };
 
       const move = (ev) => {
-        const next = clamp(el, start.x + ev.clientX - start.px, start.y + ev.clientY - start.py);
+        const dx = ev.clientX - start.px;
+        const dy = ev.clientY - start.py;
+        if (!held) {
+          if (Math.hypot(dx, dy) < 8) return;
+          if (Math.abs(dy) > Math.abs(dx)) return drop(); // a swipe: let the page scroll
+          lift();
+        }
+        const next = clamp(el, start.x + dx, start.y + dy);
         p.x = next.x;
         p.y = next.y;
         apply(el);
         updateButton();
       };
+
       const drop = () => {
+        clearTimeout(timer);
+        held = false;
         el.classList.remove("dragging");
         el.removeEventListener("pointermove", move);
         el.removeEventListener("pointerup", drop);
@@ -87,8 +113,24 @@
       el.addEventListener("pointermove", move);
       el.addEventListener("pointerup", drop);
       el.addEventListener("pointercancel", drop);
+      if (touch) timer = setTimeout(lift, HOLD_MS);
+      else lift();
     });
   }
+
+  // Keep moved magnets on the door when the phone rotates or the window resizes.
+  addEventListener("resize", () => {
+    for (const el of items) {
+      const p = pos.get(el);
+      if (p.x || p.y) {
+        Object.assign(p, clamp(el, p.x, p.y));
+        apply(el);
+      }
+    }
+  });
+
+  // iOS Safari shows :active press states only when the page listens for touches.
+  document.addEventListener("touchstart", () => {}, { passive: true });
 
   // The opening: everything appears in a mess, then tidies itself up.
   const open = () => {
