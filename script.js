@@ -1,17 +1,17 @@
-// Magnet letters: drag them around, or tidy them up with the button.
+// Magnets on the freezer door: they start in a mess, tidy themselves,
+// and can be dragged around. The sparkle magnet puts them back.
 (() => {
+  const root = document.documentElement;
   const hero = document.querySelector(".hero");
-  const name = document.querySelector(".name");
   const button = document.getElementById("tidy");
-  const magnets = [...document.querySelectorAll(".magnet")];
-  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  if (!hero || !button || magnets.length === 0) return;
-
-  const pos = new Map();
-  for (const el of magnets) {
-    const read = (prop) => parseFloat(el.style.getPropertyValue(prop)) || 0;
-    pos.set(el, { x: read("--x"), y: read("--y"), r: read("--r") });
+  const items = [...document.querySelectorAll(".magnet, .tile")];
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!hero || !button || items.length === 0) {
+    root.classList.add("ready");
+    return;
   }
+
+  const pos = new Map(items.map((el) => [el, { x: 0, y: 0, r: 0 }]));
 
   const apply = (el) => {
     const p = pos.get(el);
@@ -21,11 +21,9 @@
   };
 
   const isTidy = () => [...pos.values()].every((p) => p.x === 0 && p.y === 0 && p.r === 0);
-  const updateButton = () => {
-    button.textContent = isTidy() ? "Make a mess" : "Tidy up";
-  };
+  const updateButton = () => button.classList.toggle("show", !isTidy());
 
-  // Keep a letter's top-left corner inside the hero, measured from its spot in the name.
+  // Keep an item inside the freezer door, measured from its tidy spot.
   const clamp = (el, x, y) => {
     const minX = -el.offsetLeft;
     const maxX = hero.clientWidth - el.offsetLeft - el.offsetWidth;
@@ -37,40 +35,30 @@
     };
   };
 
-  const stagger = (el, i) => {
-    el.style.transitionDelay = reduceMotion.matches ? "0ms" : `${i * 35}ms`;
-  };
-
   const tidy = () => {
-    magnets.forEach((el, i) => {
+    items.forEach((el, i) => {
       pos.set(el, { x: 0, y: 0, r: 0 });
-      stagger(el, i);
+      el.style.transitionDelay = reduceMotion ? "0ms" : `${i * 55}ms`;
       apply(el);
     });
-  };
-
-  // Scatter letters across the name's area, a little above and below it.
-  const mess = () => {
-    const top = name.offsetTop - name.offsetHeight * 0.25;
-    const height = name.offsetHeight * 1.4;
-    magnets.forEach((el, i) => {
-      const targetX = Math.random() * (hero.clientWidth - el.offsetWidth);
-      const targetY = top + Math.random() * (height - el.offsetHeight);
-      const { x, y } = clamp(el, targetX - el.offsetLeft, targetY - el.offsetTop);
-      pos.set(el, { x, y, r: Math.round(Math.random() * 70 - 35) });
-      stagger(el, i);
-      apply(el);
-    });
-  };
-
-  button.addEventListener("click", () => {
-    if (isTidy()) mess();
-    else tidy();
     updateButton();
-  });
+  };
+
+  const scatter = () => {
+    for (const el of items) {
+      const targetX = Math.random() * (hero.clientWidth - el.offsetWidth);
+      const targetY = Math.random() * (hero.clientHeight - el.offsetHeight);
+      const { x, y } = clamp(el, targetX - el.offsetLeft, targetY - el.offsetTop);
+      pos.set(el, { x, y, r: Math.round(Math.random() * 90 - 45) });
+      el.style.transitionDelay = "0ms";
+      apply(el);
+    }
+  };
+
+  button.addEventListener("click", tidy);
 
   let z = 1;
-  for (const el of magnets) {
+  for (const el of items) {
     el.addEventListener("pointerdown", (down) => {
       if (down.button !== 0) return;
       down.preventDefault();
@@ -87,13 +75,13 @@
         p.x = next.x;
         p.y = next.y;
         apply(el);
+        updateButton();
       };
       const drop = () => {
         el.classList.remove("dragging");
         el.removeEventListener("pointermove", move);
         el.removeEventListener("pointerup", drop);
         el.removeEventListener("pointercancel", drop);
-        updateButton();
       };
 
       el.addEventListener("pointermove", move);
@@ -102,5 +90,21 @@
     });
   }
 
-  updateButton();
+  // The opening: everything appears in a mess, then tidies itself up.
+  const open = () => {
+    if (reduceMotion) {
+      root.classList.add("ready");
+      return;
+    }
+    hero.classList.add("still");
+    scatter();
+    void hero.offsetWidth;
+    root.classList.add("ready");
+    hero.classList.remove("still");
+    setTimeout(tidy, 650);
+  };
+
+  // Wait for the fonts so the letters are measured at their real size.
+  const fontsLoaded = document.fonts ? document.fonts.ready : Promise.resolve();
+  Promise.race([fontsLoaded, new Promise((r) => setTimeout(r, 1200))]).then(open);
 })();
